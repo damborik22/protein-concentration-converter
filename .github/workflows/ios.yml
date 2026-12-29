@@ -31,10 +31,10 @@ jobs:
         timeout-minutes: 25
         run: |
           set -o pipefail
-          ID=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          found = [d['udid'] for k, v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for d in v if d['name'].startswith('iPhone')]
-          print(found[-1])")
+          # an ordinary numbered iPhone: the newest in the list can be a foldable
+          xcrun simctl list devices available
+          device() { xcrun simctl list devices available | grep -E "$1" | grep -oE '[0-9A-F-]{36}' | head -1; }
+          ID=$(device '^ *iPhone [0-9]+ '); echo "IPAD=$(device '^ *iPad ')" >> "$GITHUB_ENV"
           echo "ID=$ID" >> "$GITHUB_ENV"
           xcodebuild -project StockConverter.xcodeproj -scheme StockConverter -destination "id=$ID" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build.log | grep -E "error:|warning:.*\.swift|Test Case|TEST|\*\*" 
@@ -78,8 +78,11 @@ jobs:
       # for reading without downloading the artifact.
       - name: Screenshots
         if: always()
+        timeout-minutes: 12
         continue-on-error: true
         run: |
+          xcodebuild -project StockConverter.xcodeproj -scheme StockConverter -destination "id=$IPAD" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO -only-testing:StockConverterTests/ScreenTests test-without-building 2>&1 | grep -E "error:|Test Case|\*\*" || true
           mkdir -p shots; cp /tmp/shots/*.png shots/
           for f in shots/*.png; do
             sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "${f%.png}.jpg" > /dev/null

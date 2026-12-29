@@ -5,7 +5,10 @@ import XCTest
 /// Draws the screens with example data, to be looked at by a person. Fails only if one cannot be drawn.
 @MainActor final class ScreenTests: XCTestCase {
     private let small = CGSize(width: 375, height: 667), phone = CGSize(width: 402, height: 874)
-    private let side = CGSize(width: 874, height: 402), pad = CGSize(width: 834, height: 1194)
+    private let side = CGSize(width: 874, height: 402)
+
+    /// The same tests run on an iPhone and on an iPad; the iPad draws only what differs there.
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func store(_ tab: AppTab) throws -> Store {
         let name = "screens-\(UUID().uuidString)"
@@ -17,14 +20,13 @@ import XCTest
         return store
     }
 
-    private func draw(_ name: String, _ view: some View, _ store: Store, _ size: CGSize, dark: Bool = false) async throws {
+    private func draw(_ name: String, _ view: some View, _ store: Store, _ size: CGSize? = nil, dark: Bool = false) async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(origin: .zero, size: size)
+        if let size { window.frame = CGRect(origin: .zero, size: size) }
         window.overrideUserInterfaceStyle = dark ? .dark : .light
         let host = UIHostingController(rootView: view.environment(store))
-        host.traitOverrides.horizontalSizeClass = size == pad ? .regular : .compact
-        host.traitOverrides.verticalSizeClass = size == side ? .compact : .regular
+        if size == side { host.traitOverrides.verticalSizeClass = .compact }
         window.rootViewController = host
         window.isHidden = false
         defer { window.isHidden = true }
@@ -38,14 +40,16 @@ import XCTest
     func testDrawTabs() async throws {
         for (tab, name) in [(AppTab.convert, "convert"), (.dilute, "dilute"), (.average, "average")] {
             let store = try store(tab)
+            if isPad { try await draw("pad-\(name)", RootView(), store); continue }
             try await draw("small-\(name)", RootView(), store, small)
             try await draw("side-\(name)", RootView(), store, side)
-            try await draw("pad-\(name)", RootView(), store, pad)
         }
+        if isPad { return }
         try await draw("dark-average", RootView(), try store(.average), phone, dark: true)
     }
 
     func testDrawDilutionWithWarning() async throws {
+        if isPad { return }
         let store = try store(.dilute)
         store.dilution.targetText = "0.5"
         store.dilution.targetUnit = .uM
@@ -56,6 +60,7 @@ import XCTest
 
     func testDrawRecipesAndTimer() async throws {
         let store = try store(.recipes)
+        if isPad { return try await draw("pad-buffer", NavigationStack { RecipeView(id: store.recipes[0].id) }, store) }
         for (recipe, name) in zip(store.recipes, ["buffer", "mix"]) {
             try await draw("phone-\(name)", NavigationStack { RecipeView(id: recipe.id) }, store, phone)
             try await draw("phone-\(name)-edit", RecipeEditor(recipe: recipe), store, phone)

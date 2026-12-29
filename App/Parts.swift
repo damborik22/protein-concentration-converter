@@ -13,11 +13,11 @@ struct NumberCard<Units: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             Button(action: activate) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(hint).font(.footnote.weight(.medium)).lineLimit(1)
-                    Text(text.isEmpty ? "–" : text)
-                        .font(.system(size: size, weight: .semibold).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.4)
+                // smaller digits where the card is low, as on a small phone
+                ViewThatFits(in: .vertical) {
+                    number(size)
+                    number(size * 0.8)
+                    number(size * 0.65)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -34,9 +34,19 @@ struct NumberCard<Units: View>: View {
             UnitMenu(name: "\(name) unit", unit: unit, background: active ? .activeUnit : .unit, menu: menu)
         }
         .buttonStyle(PressStyle())
-        .padding(.leading, 20).padding(.trailing, 12)
+        .padding(.leading, 20).padding(.trailing, 12).padding(.vertical, 4)
         .foregroundStyle(active ? Color.white : Color.primary)
         .background(active ? Color.active : Color.card, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func number(_ size: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(hint).font(.footnote.weight(.medium)).lineLimit(1)
+            Text(text.isEmpty ? "–" : text)
+                .font(.system(size: size, weight: .semibold).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.4)
+        }
+        .padding(.vertical, 5)
     }
 }
 
@@ -59,7 +69,7 @@ struct UnitMenu<Units: View>: View {
             }
             .font(.body.weight(.semibold))
             .frame(width: 96)
-            .frame(minHeight: 44, maxHeight: 52)
+            .frame(minHeight: 40, maxHeight: 52)
             .background(background, in: RoundedRectangle(cornerRadius: 14))
             .contentShape(Rectangle())
         }
