@@ -34,7 +34,7 @@ struct ConvertView: View {
                 if isWide { ProteinsView().frame(maxWidth: 380) }
                 KeypadView(showsProteins: !isWide)
             }
-            .navigationTitle("LabProt")
+            .navigationTitle("Convert")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }

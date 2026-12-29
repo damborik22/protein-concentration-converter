@@ -12,10 +12,7 @@ struct AboutView: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("LabProt").font(.title2.weight(.bold))
-                        Text("Protein lab tools").foregroundStyle(Color.secondary)
-                    }
+                    Text("Protein Lab Tools").font(.title2.weight(.bold))
                     LabeledContent("Version", value: version)
                 } footer: {
                     Text("Made at Loschmidt Laboratories, Masaryk University.")
