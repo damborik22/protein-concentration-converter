@@ -23,6 +23,7 @@ struct ConvertView: View {
     @State private var importing = false
     @State private var listing = false
     @State private var choosingUnits = false
+    @State private var showingAbout = false
 
     /// iPad: the list stays beside the keypad
     private var isWide: Bool { width == .regular && height != .compact }
@@ -33,13 +34,14 @@ struct ConvertView: View {
                 if isWide { ProteinsView().frame(maxWidth: 380) }
                 KeypadView(showsProteins: !isWide)
             }
-            .navigationTitle("Stock Converter")
+            .navigationTitle("Loschmidt")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }
         .sheet(isPresented: $adding) { ProteinEditor(protein: nil) }
         .sheet(isPresented: $importing) { ImportView() }
         .sheet(isPresented: $choosingUnits) { UnitsView() }
+        .sheet(isPresented: $showingAbout) { AboutView() }
         .sheet(isPresented: $listing) {
             NavigationStack {
                 ProteinsView { listing = false }
@@ -66,6 +68,7 @@ struct ConvertView: View {
                 }
                 Button { importing = true } label: { Label("Import proteins", systemImage: "square.and.arrow.down") }
                 Button { choosingUnits = true } label: { Label("Choose units", systemImage: "checklist") }
+                Button { showingAbout = true } label: { Label("About", systemImage: "info.circle") }
             } label: { Label("More", systemImage: "ellipsis.circle") }
             Button { adding = true } label: { Label("Add protein", systemImage: "plus") }
         }
