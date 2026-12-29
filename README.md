@@ -1,11 +1,12 @@
-# Protein Stock Converter
+# Protein Lab Tools
 
-Native iPhone and iPad app: mg/mL to molar and back, from the protein's molecular weight.
+Native iPhone and iPad app for protein work: mg/mL to molar and back, dilutions, buffers and master
+mixes, averages of repeated readings, and step timers.
 SwiftUI, iOS 17 or later, works offline. The list is kept on the device; export and import
 use the same format as the web version.
 
 - `Core/`: sums, number reading, import and export
-- `App/`: screens and storage
+- `App/`: the keypad, the protein list and storage
 - `Tests/`: includes values from the web version's own formulas
 
 ## TestFlight

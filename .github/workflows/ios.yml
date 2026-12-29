@@ -69,7 +69,6 @@ jobs:
             <key>destination</key><string>upload</string>
             <key>signingStyle</key><string>automatic</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
-            <key>testFlightInternalTestingOnly</key><true/>
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath build/StockConverter.xcarchive -exportPath build/out -exportOptionsPlist build/export.plist \
@@ -77,18 +76,38 @@ jobs:
 
       # last, so that a slow simulator never holds up a release
       - name: Screenshots
-        timeout-minutes: 8
+        timeout-minutes: 15
         continue-on-error: true
+        env:
+          # example proteins (JSON as hex), only for the pictures
+          PROTEINS: "<5b7b226964223a2230303030303030302d303030302d303030302d303030302d303030303030303030303030222c226e616d65223a22425341222c226d77223a36363433307d2c7b226964223a2230303030303030302d303030302d303030302d303030302d303030303030303030303031222c226e616d65223a22474650222c226d77223a32363930307d2c7b226964223a2230303030303030302d303030302d303030302d303030302d303030303030303030303032222c226e616d65223a224c79736f7a796d65222c226d77223a31343330307d2c7b226964223a2230303030303030302d303030302d303030302d303030302d303030303030303030303033222c226e616d65223a225472797073696e222c226d77223a32333330307d5d>"
         run: |
           mkdir -p shots
-          xcrun simctl bootstatus "$ID" -b > /dev/null
-          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/StockConverter.app
-          for look in light dark; do
-            xcrun simctl ui "$ID" appearance $look
-            xcrun simctl launch --terminate-running-process "$ID" cz.damborik.stockconverter
+          shoot() { # device, look, name, tab, display of a foldable
+            xcrun simctl ui "$1" appearance "$2"
+            xcrun simctl launch --terminate-running-process "$1" cz.damborik.stockconverter -proteins.v1 "$PROTEINS" -tab "${4:-convert}"
             sleep 8
-            xcrun simctl io "$ID" screenshot "shots/$look.png"
-          done
+            xcrun simctl io "$1" screenshot ${5:+--display=$5} "shots/$3.png" || return 0
+            # small copy in the log, for reading without downloading the artifact
+            sips -s format jpeg -s formatOptions 60 -Z 900 "shots/$3.png" --out "shots/$3.jpg" > /dev/null
+            echo "::group::shot $3"; base64 -i "shots/$3.jpg" | fold -w 4000; echo "::endgroup::"
+          }
+          ready() {
+            xcrun simctl bootstatus "$1" -b > /dev/null
+            xcrun simctl install "$1" build/Build/Products/Debug-iphonesimulator/StockConverter.app
+          }
+          device() { xcrun simctl list devices available | grep -m1 -E "$1" | grep -oE '[0-9A-F-]{36}'; }
+          xcrun simctl list devices available
+          PHONE=$(device 'iPhone [0-9]+ \('); ready "$PHONE"
+          shoot "$PHONE" light iphone-light; shoot "$PHONE" dark iphone-dark
+          for tab in dilute recipes average timer; do shoot "$PHONE" light "iphone-$tab" $tab; done
+          SMALL=$(xcrun simctl create small "iPhone SE (3rd generation)"); ready "$SMALL"
+          shoot "$SMALL" light small-convert; shoot "$SMALL" light small-dilute dilute; shoot "$SMALL" light small-average average
+          IPAD=$(device iPad); ready "$IPAD"
+          shoot "$IPAD" light ipad-convert; shoot "$IPAD" light ipad-dilute dilute
+          FOLD=$(xcrun simctl io "$ID" enumerate 2>/dev/null | grep -c 'primary-1' || true)
+          if [ "$FOLD" != 0 ]; then ready "$ID"; shoot "$ID" light fold-convert convert 3; fi
+
       - uses: actions/upload-artifact@v4
         if: always()
         timeout-minutes: 5

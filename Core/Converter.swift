@@ -1,21 +1,23 @@
 import Foundation
 
 enum MassUnit: String, Codable, CaseIterable, Identifiable {
-    case ugPerML = "µg/mL", mgPerML = "mg/mL"
+    case ngPerUL = "ng/µL", ugPerML = "µg/mL", mgPerML = "mg/mL"
     var id: String { rawValue }
     /// grams per litre in one unit
-    var gramsPerLitre: Double { self == .ugPerML ? 1e-3 : 1 }
+    var gramsPerLitre: Double { self == .mgPerML ? 1 : 1e-3 }
 }
 
 enum MolarUnit: String, Codable, CaseIterable, Identifiable {
-    case nM, uM = "µM", mM
+    case pM, nM, uM = "µM", mM, M
     var id: String { rawValue }
     /// mol/L in one unit
     var molar: Double {
         switch self {
+        case .pM: return 1e-12
         case .nM: return 1e-9
         case .uM: return 1e-6
         case .mM: return 1e-3
+        case .M: return 1
         }
     }
 }
@@ -30,10 +32,10 @@ enum Num {
         return v
     }
 
-    /// Five significant digits, never in exponent form.
-    static func format(_ x: Double) -> String {
+    /// Five significant digits unless told otherwise, never in exponent form.
+    static func format(_ x: Double, digits: Int = 5) -> String {
         guard x.isFinite else { return "" }
-        return plain(Double(String(format: "%.4e", x)) ?? x)
+        return plain(Double(String(format: "%.\(digits - 1)e", x)) ?? x)
     }
 
     /// All digits of the number, without exponent or trailing ".0".
@@ -121,8 +123,21 @@ struct Converter: Codable, Equatable {
         }
     }
 
-    /// What one mass unit is in the chosen molar unit
-    var unitFactor: String? {
-        mw.map { Num.format(massUnit.gramsPerLitre / $0 / molarUnit.molar) }
+    // MARK: Keypad
+
+    /// Makes the other field the one being typed into. The quantity stays exactly the same.
+    mutating func activate(_ side: Source) {
+        guard side != source, let mw, let amount else { return }
+        self.amount = side == .molar ? amount / mw : amount * mw
+        source = side
+    }
+
+    mutating func press(_ key: Key, replacing: Bool = false) {
+        type(key.applied(to: source == .mass ? massText : molarText, replacing: replacing))
+    }
+
+    /// Replaces the number in the active field
+    mutating func type(_ text: String) {
+        if source == .mass { setMass(text) } else { setMolar(text) }
     }
 }
