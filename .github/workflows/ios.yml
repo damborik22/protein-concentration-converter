@@ -34,7 +34,7 @@ jobs:
           # an ordinary numbered iPhone: the newest in the list can be a foldable
           xcrun simctl list devices available
           device() { xcrun simctl list devices available | grep -E "$1" | grep -oE '[0-9A-F-]{36}' | head -1; }
-          ID=$(device '^ *iPhone [0-9]+ '); echo "IPAD=$(device '^ *iPad ')" >> "$GITHUB_ENV"
+          ID=$(device '^ *iPhone [0-9]+ ')
           echo "ID=$ID" >> "$GITHUB_ENV"
           xcodebuild -project StockConverter.xcodeproj -scheme StockConverter -destination "id=$ID" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build.log | grep -E "error:|warning:.*\.swift|Test Case|TEST|\*\*" 
@@ -78,11 +78,9 @@ jobs:
       # for reading without downloading the artifact.
       - name: Screenshots
         if: always()
-        timeout-minutes: 12
+        timeout-minutes: 3
         continue-on-error: true
         run: |
-          xcodebuild -project StockConverter.xcodeproj -scheme StockConverter -destination "id=$IPAD" -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO -only-testing:StockConverterTests/ScreenTests test-without-building 2>&1 | grep -E "error:|Test Case|\*\*" || true
           mkdir -p shots; cp /tmp/shots/*.png shots/
           for f in shots/*.png; do
             sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "${f%.png}.jpg" > /dev/null
@@ -99,3 +97,28 @@ jobs:
             shots/
           if-no-files-found: ignore
           retention-days: 14
+
+  # a second simulator on the same Mac is too slow to start, so the iPad has its own job
+  ipad:
+    if: github.ref != 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: brew install xcodegen && xcodegen generate
+      - name: Draw the screens
+        run: |
+          set -o pipefail
+          ID=$(xcrun simctl list devices available | grep -E '^ *iPad ' | grep -oE '[0-9A-F-]{36}' | head -1)
+          xcodebuild -project StockConverter.xcodeproj -scheme StockConverter -destination "id=$ID" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO -only-testing:StockConverterTests/ScreenTests test 2>&1 | grep -E "error:|Test Case|\*\*"
+      - name: Screenshots
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          mkdir -p shots; cp /tmp/shots/*.png shots/
+          for f in shots/*.png; do
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "${f%.png}.jpg" > /dev/null
+            echo "::group::shot $(basename "$f" .png)"; base64 -i "${f%.png}.jpg" | fold -w 4000; echo "::endgroup::"
+          done
