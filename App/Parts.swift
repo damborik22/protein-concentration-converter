@@ -159,9 +159,16 @@ struct PadLayout<Content: View>: View {
                     NumberPad(press: press)
                 }
             } else {
-                VStack(spacing: 8) {
-                    content()
-                    NumberPad(press: press).padding(.top, 4).layoutPriority(-1)
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: 8) {
+                        content()
+                        NumberPad(press: press).padding(.top, 4).layoutPriority(-1)
+                    }
+                    // a small phone with a long result: the keys stay, the rest scrolls
+                    VStack(spacing: 8) {
+                        ScrollView { VStack(spacing: 8, content: content) }
+                        NumberPad(press: press).padding(.top, 4).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .frame(maxWidth: 560)
             }
