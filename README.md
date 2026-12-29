@@ -1,4 +1,4 @@
-# Loschmidt: Protein Lab Tools
+# LabProt: Protein Lab Tools
 
 Native iPhone and iPad app for protein work: mg/mL to molar and back, dilutions, buffers and master
 mixes, averages of repeated readings, and step timers.
