@@ -2,11 +2,27 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(Store.self) private var store
+
+    var body: some View {
+        @Bindable var store = store
+        TabView(selection: $store.tab) {
+            ConvertView().tabItem { Label("Convert", systemImage: "arrow.left.arrow.right") }.tag(AppTab.convert)
+            DiluteView().tabItem { Label("Dilute", systemImage: "drop") }.tag(AppTab.dilute)
+            RecipesView().tabItem { Label("Recipes", systemImage: "testtube.2") }.tag(AppTab.recipes)
+            AverageView().tabItem { Label("Average", systemImage: "plusminus") }.tag(AppTab.average)
+            TimerView().tabItem { Label("Timers", systemImage: "timer") }.tag(AppTab.timer)
+        }
+    }
+}
+
+struct ConvertView: View {
+    @Environment(Store.self) private var store
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
     @State private var adding = false
     @State private var importing = false
     @State private var listing = false
+    @State private var choosingUnits = false
 
     /// iPad: the list stays beside the keypad
     private var isWide: Bool { width == .regular && height != .compact }
@@ -23,6 +39,7 @@ struct RootView: View {
         }
         .sheet(isPresented: $adding) { ProteinEditor(protein: nil) }
         .sheet(isPresented: $importing) { ImportView() }
+        .sheet(isPresented: $choosingUnits) { UnitsView() }
         .sheet(isPresented: $listing) {
             NavigationStack {
                 ProteinsView { listing = false }
@@ -48,6 +65,7 @@ struct RootView: View {
                     Label("Export list", systemImage: "square.and.arrow.up")
                 }
                 Button { importing = true } label: { Label("Import proteins", systemImage: "square.and.arrow.down") }
+                Button { choosingUnits = true } label: { Label("Choose units", systemImage: "checklist") }
             } label: { Label("More", systemImage: "ellipsis.circle") }
             Button { adding = true } label: { Label("Add protein", systemImage: "plus") }
         }

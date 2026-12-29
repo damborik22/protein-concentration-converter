@@ -65,7 +65,7 @@ final class CoreTests: XCTestCase {
     func testKeypad() {
         var c = Converter()
         c.press(.digit(2), replacing: true)
-        for key in [Converter.Key.point, .point, .digit(5)] { c.press(key) }
+        for key in [Key.point, .point, .digit(5)] { c.press(key) }
         XCTAssertEqual(c.massText, "2.5")
         XCTAssertEqual(c.molarText, "37.634")
         for _ in 1...5 { c.press(.delete) }
@@ -136,5 +136,95 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(again.proteins, store.proteins)
         XCTAssertEqual(again.converter, store.converter)
         XCTAssertEqual(again.add(Protein.defaults), 1)
+    }
+
+    func testDilution() throws {
+        var d = Dilution()
+        func result(_ mw: Double? = nil) throws -> Dilution.Result {
+            guard case .ok(let r) = d.outcome(mw: mw) else { XCTFail("no result: \(d.outcome(mw: mw))"); throw CancellationError() }
+            return r
+        }
+        var r = try result()
+        XCTAssertEqual(r.stock, 10e-6, accuracy: 1e-12)
+        XCTAssertEqual(r.diluent, 90e-6, accuracy: 1e-12)
+        XCTAssertNil(r.first)
+        // the target follows the stock's unit, not the other way round
+        d.targetUnit = .ugPerML
+        XCTAssertEqual(d.stockUnit, .mgPerML)
+        d.setStockUnit(.uM)
+        XCTAssertEqual(d.targetUnit, .uM)
+        // mg/mL to µM through the weight
+        d.setStockUnit(.mgPerML); d.targetUnit = .uM; d.targetText = "15.053439"
+        XCTAssertEqual(d.outcome(mw: nil), .needsWeight)
+        XCTAssertEqual(try result(66430).stock, 10e-6, accuracy: 1e-11)
+        d.targetUnit = .fold
+        XCTAssertEqual(d.outcome(mw: 66430), .mismatch)
+        // too small to pipette
+        d.setStockUnit(.uM); d.stockText = "1000"; d.targetText = "0.5"; d.volumeText = "200"
+        r = try result()
+        XCTAssertEqual(r.stock, 0.1e-6, accuracy: 1e-13)
+        XCTAssertEqual(r.first?.fold, 10)
+        XCTAssertEqual(try XCTUnwrap(r.first).volume, 1e-6, accuracy: 1e-12)
+        d.fromStock = true; d.stockText = "10"; d.targetText = "1"; d.volumeText = "5"
+        XCTAssertEqual(try result().total, 50e-6, accuracy: 1e-12)
+        d.targetText = "20"
+        XCTAssertEqual(d.outcome(mw: nil), .tooStrong)
+        d.targetText = "0."
+        XCTAssertEqual(d.outcome(mw: nil), .incomplete)
+    }
+
+    func testUnitsAgree() {
+        for u in MassUnit.allCases { XCTAssertEqual(ConcUnit(rawValue: u.rawValue)?.base, u.gramsPerLitre) }
+        for u in MolarUnit.allCases { XCTAssertEqual(ConcUnit(rawValue: u.rawValue)?.base, u.molar) }
+        XCTAssertEqual(Amount.litres(0.01875).text(), "18.75 mL")
+        XCTAssertEqual(Amount.litres(0.01875).text(volumes: [.uL]), "18750 µL")
+        XCTAssertEqual(Amount.litres(0.09e-3 + 0.91e-3).text(), "1 mL")
+        XCTAssertEqual(Amount.grams(0.143325).text(), "143.3 mg")
+    }
+
+    func testReadings() throws {
+        var r = Readings()
+        XCTAssertNil(r.mean)
+        for v in ["1.0", "1.2", "1.1", "0"] { r.entry = v; r.add() }
+        XCTAssertEqual(r.values.count, 3)
+        XCTAssertEqual(try XCTUnwrap(r.mean), 1.1, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(r.sd), 0.1, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(r.cv), 9.0909, accuracy: 1e-3)
+    }
+
+    func testBuffer() {
+        let plan = Recipe.examples[0].plan
+        XCTAssertEqual(plan.lines.map { $0.each?.text() }, ["10 mL", "18.75 mL", "143.3 mg"])
+        XCTAssertEqual(plan.water, 0.47125, accuracy: 1e-9)
+        XCTAssertFalse(plan.incomplete || plan.overfull)
+        // 5 % w/v of a powder in 100 mL
+        XCTAssertEqual(Component(kind: .powder, goal: 5, goalUnit: .percent).amount(in: 0.1), .grams(5))
+        XCTAssertNil(Component(kind: .powder, goal: 5, goalUnit: .mM).amount(in: 0.1))
+        var weak = Recipe(kind: .buffer, volume: 100, unit: .mL)
+        weak.components = [Component(stock: 1, goal: 2, goalUnit: .M)]
+        XCTAssertTrue(weak.plan.overfull)
+    }
+
+    func testMasterMix() {
+        let plan = Recipe.examples[1].plan // 8 reactions of 50 µL, 10 % extra
+        XCTAssertEqual(plan.lines.map { $0.each?.text() }, ["25 µL", "2.5 µL", "2.5 µL", "1 µL"])
+        XCTAssertEqual(plan.lines.map { $0.mix?.text() }, ["220 µL", "22 µL", "22 µL", nil])
+        XCTAssertEqual(plan.waterInMix, 167.2e-6, accuracy: 1e-10)
+        XCTAssertEqual(plan.perTube, 49e-6, accuracy: 1e-10)
+        XCTAssertEqual(plan.mixTotal, 431.2e-6, accuracy: 1e-10)
+    }
+
+    func testTimerRun() throws {
+        let start = Date(timeIntervalSince1970: 0)
+        var run = try XCTUnwrap(TimerRun(.heatShock, now: start))
+        XCTAssertEqual(run.left(at: start), 1800)
+        XCTAssertEqual(run.left(at: start.addingTimeInterval(1810)), -10)
+        run.go(to: 1, now: start.addingTimeInterval(1810))
+        XCTAssertEqual(run.left(at: start.addingTimeInterval(1811)), 44)
+        run.go(to: 9)
+        XCTAssertEqual(run.index, 1)
+        XCTAssertNil(TimerRun(TimerProtocol()))
+        XCTAssertEqual(TimerProtocol.clock(3661), "1:01:01")
+        XCTAssertEqual(TimerProtocol.clock(45), "0:45")
     }
 }

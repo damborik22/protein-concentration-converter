@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// The converter: proteins to pick, the two linked numbers, and keys that are always visible.
 struct KeypadView: View {
@@ -10,7 +9,6 @@ struct KeypadView: View {
     @Environment(\.verticalSizeClass) private var height
     /// the next digit starts a new number
     @State private var replacing = true
-    @State private var presses = 0
 
     private var converter: Converter { store.converter }
 
@@ -24,7 +22,7 @@ struct KeypadView: View {
                     card(.mass)
                     card(.molar)
                 }
-                keys.layoutPriority(height == .compact ? 0 : 1)
+                NumberPad(press: press).layoutPriority(height == .compact ? 0 : 1)
             }
             .padding(.horizontal, 16)
         }
@@ -34,112 +32,36 @@ struct KeypadView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.page)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .sensoryFeedback(.selection, trigger: presses)
         .onChange(of: store.selected?.id) { replacing = true }
     }
 
-    // MARK: Numbers
-
     private func card(_ side: Converter.Source) -> some View {
         let active = converter.source == side
-        let name = side == .mass ? "Mass concentration" : "Molar concentration"
         let text = side == .mass ? converter.massText : converter.molarText
-        let unit = side == .mass ? converter.massUnit.rawValue : converter.molarUnit.rawValue
-        return HStack(spacing: 8) {
-            Button {
-                store.converter.activate(side)
-                replacing = true
-            } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(active ? "You type" : "Equals").font(.footnote.weight(.medium))
-                    Text(text.isEmpty ? "–" : text)
-                        .font(.system(size: 46, weight: .semibold).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.4)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+        return NumberCard(name: side == .mass ? "Mass concentration" : "Molar concentration", hint: active ? "You type" : "Equals",
+                          text: text, unit: side == .mass ? converter.massUnit.rawValue : converter.molarUnit.rawValue, active: active) {
+            store.converter.activate(side)
+            replacing = true
+        } paste: { value in
+            store.converter.activate(side)
+            store.converter.type(value)
+            replacing = true
+        } menu: {
+            if side == .mass {
+                UnitPicker(units: store.massUnits, selection: converter.massUnit) { store.converter.setMassUnit($0); unitChanged(side) }
+            } else {
+                UnitPicker(units: store.molarUnits, selection: converter.molarUnit) { store.converter.setMolarUnit($0); unitChanged(side) }
             }
-            .accessibilityLabel(name)
-            .accessibilityValue("\(text) \(unit)")
-            .accessibilityAddTraits(active ? .isSelected : [])
-            .contextMenu {
-                Button { UIPasteboard.general.string = "\(text) \(unit)" } label: { Label("Copy", systemImage: "doc.on.doc") }
-                Button { paste(into: side) } label: { Label("Paste number", systemImage: "doc.on.clipboard") }
-            }
-            Button { nextUnit(side) } label: {
-                HStack(spacing: 6) {
-                    Text(unit).lineLimit(1).minimumScaleFactor(0.7)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption)
-                }
-                .font(.body.weight(.semibold))
-                .frame(width: 96, height: 52)
-                .background(active ? Color.activeUnit : Color.unit, in: RoundedRectangle(cornerRadius: 14))
-                .contentShape(Rectangle())
-            }
-            .accessibilityLabel("\(name) unit")
-            .accessibilityValue(unit)
-            .accessibilityHint("Changes to the next unit")
         }
-        .buttonStyle(PressStyle())
-        .padding(.leading, 20).padding(.trailing, 12)
         .frame(minHeight: 72, maxHeight: 180)
-        .foregroundStyle(active ? Color.white : Color.primary)
-        .background(active ? Color.active : Color.card, in: RoundedRectangle(cornerRadius: 24))
     }
 
-    private func nextUnit(_ side: Converter.Source) {
-        presses += 1
-        if side == .mass { store.converter.setMassUnit(converter.massUnit.next) } else { store.converter.setMolarUnit(converter.molarUnit.next) }
-        // the typed number was recalculated for the new unit
+    /// The typed number was recalculated for the new unit
+    private func unitChanged(_ side: Converter.Source) {
         if converter.source == side { replacing = true }
     }
 
-    private func paste(into side: Converter.Source) {
-        guard let value = UIPasteboard.general.string.flatMap(Num.parse) else { return }
-        store.converter.activate(side)
-        store.converter.type(Num.plain(value))
-        replacing = true
-    }
-
-    // MARK: Keys
-
-    private var keys: some View {
-        VStack(spacing: 8) {
-            ForEach([[7, 8, 9], [4, 5, 6], [1, 2, 3]], id: \.self) { row in
-                HStack(spacing: 8) { ForEach(row, id: \.self) { digit($0) } }
-            }
-            HStack(spacing: 8) {
-                key(.point, "Decimal point", quiet: true) { Text(".") }
-                    .keyboardShortcut(".", modifiers: [])
-                digit(0)
-                key(.delete, "Delete", quiet: true) { Image(systemName: "delete.left").font(.title2) }
-                    .keyboardShortcut(.delete, modifiers: [])
-                    .contextMenu { Button("Clear", role: .destructive) { press(.clear) } }
-                    .accessibilityAction(named: "Clear") { press(.clear) }
-            }
-        }
-    }
-
-    private func digit(_ d: Int) -> some View {
-        key(.digit(d), "\(d)", quiet: false) { Text("\(d)") }
-            .keyboardShortcut(KeyEquivalent(Character("\(d)")), modifiers: [])
-    }
-
-    private func key(_ key: Converter.Key, _ name: String, quiet: Bool, @ViewBuilder label: () -> some View) -> some View {
-        Button { press(key) } label: {
-            label()
-                .font(.system(size: 28, weight: .medium))
-                .frame(maxWidth: .infinity, minHeight: 40, maxHeight: 70)
-                .background(quiet ? Color.quietKey : Color.card, in: RoundedRectangle(cornerRadius: 20))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressStyle())
-        .foregroundStyle(Color.primary)
-        .accessibilityLabel(name)
-    }
-
-    private func press(_ key: Converter.Key) {
-        presses += 1
+    private func press(_ key: Key) {
         store.converter.press(key, replacing: replacing)
         replacing = false
     }
@@ -263,36 +185,5 @@ struct KDaHint: View {
         }
         .foregroundStyle(Color.orange)
         .tint(.orange)
-    }
-}
-
-/// Dims while pressed, at once, so every tap is seen
-private struct PressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
-    }
-}
-
-extension CaseIterable where Self: Equatable, AllCases.Index == Int {
-    /// The case after this one; after the last comes the first
-    var next: Self {
-        let all = Self.allCases
-        return all[(all.firstIndex(of: self)! + 1) % all.count]
-    }
-}
-
-extension Color {
-    static let page = Color(light: 0xE9EEF4, dark: 0x0B1219)
-    static let card = Color(light: 0xFFFFFF, dark: 0x1D2935)
-    static let quietKey = Color(light: 0xD3DDE8, dark: 0x2F3F4F)
-    static let unit = Color(light: 0xE9EEF4, dark: 0x2F3F4F)
-    static let active = Color(light: 0x0F4C81, dark: 0x1A568C)
-    static let activeUnit = Color(light: 0x2B6397, dark: 0x34719F)
-
-    private init(light: UInt32, dark: UInt32) {
-        self.init(uiColor: UIColor { traits in
-            let hex = traits.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-        })
     }
 }
