@@ -38,29 +38,6 @@ jobs:
           echo "ID=$ID" >> "$GITHUB_ENV"
           xcodebuild -project StockConverter.xcodeproj -scheme StockConverter -destination "id=$ID" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build.log | grep -E "error:|warning:.*\.swift|Test Case|TEST|\*\*" 
-      - name: Screenshots
-        timeout-minutes: 8
-        continue-on-error: true
-        run: |
-          mkdir -p shots
-          xcrun simctl bootstatus "$ID" -b > /dev/null
-          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/StockConverter.app
-          for look in light dark; do
-            xcrun simctl ui "$ID" appearance $look
-            xcrun simctl launch --terminate-running-process "$ID" cz.damborik.stockconverter
-            sleep 8
-            xcrun simctl io "$ID" screenshot "shots/$look.png"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: build-log-and-screenshots
-          path: |
-            build.log
-            shots/
-          if-no-files-found: ignore
-          retention-days: 14
-
       - name: Are the Apple secrets set?
         id: ready
         if: github.ref == 'refs/heads/main'
@@ -97,3 +74,29 @@ jobs:
           PLIST
           xcodebuild -exportArchive -archivePath build/StockConverter.xcarchive -exportPath build/out -exportOptionsPlist build/export.plist \
             -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      # last, so that a slow simulator never holds up a release
+      - name: Screenshots
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/StockConverter.app
+          for look in light dark; do
+            xcrun simctl ui "$ID" appearance $look
+            xcrun simctl launch --terminate-running-process "$ID" cz.damborik.stockconverter
+            sleep 8
+            xcrun simctl io "$ID" screenshot "shots/$look.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 5
+        continue-on-error: true
+        with:
+          name: build-log-and-screenshots
+          path: |
+            build.log
+            shots/
+          if-no-files-found: ignore
+          retention-days: 14
