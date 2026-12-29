@@ -121,8 +121,36 @@ struct Converter: Codable, Equatable {
         }
     }
 
-    /// What one mass unit is in the chosen molar unit
-    var unitFactor: String? {
-        mw.map { Num.format(massUnit.gramsPerLitre / $0 / molarUnit.molar) }
+    // MARK: Keypad
+
+    enum Key: Hashable { case digit(Int), point, delete, clear }
+
+    /// Makes the other field the one being typed into. The quantity stays exactly the same.
+    mutating func activate(_ side: Source) {
+        guard side != source, let mw, let amount else { return }
+        self.amount = side == .molar ? amount / mw : amount * mw
+        source = side
+    }
+
+    /// One key on the keypad. With `replacing`, a digit starts a new number instead of extending the old one.
+    mutating func press(_ key: Key, replacing: Bool = false) {
+        let old = (source == .mass ? massText : molarText).filter { !$0.isWhitespace }.replacingOccurrences(of: ",", with: ".")
+        var text = replacing ? "" : old
+        switch key {
+        case .digit(let d):
+            guard text.count < 12 else { return }
+            text = text == "0" ? "\(d)" : text + "\(d)"
+        case .point:
+            guard text.count < 12, !text.contains(".") else { return }
+            text = (text.isEmpty ? "0" : text) + "."
+        case .delete: text = String(old.dropLast())
+        case .clear: text = ""
+        }
+        type(text.isEmpty ? "0" : text)
+    }
+
+    /// Replaces the number in the active field
+    mutating func type(_ text: String) {
+        if source == .mass { setMass(text) } else { setMolar(text) }
     }
 }

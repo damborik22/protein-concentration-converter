@@ -77,18 +77,30 @@ jobs:
 
       # last, so that a slow simulator never holds up a release
       - name: Screenshots
-        timeout-minutes: 8
+        timeout-minutes: 12
         continue-on-error: true
+        env:
+          # example proteins (JSON as hex), only for the pictures
+          PROTEINS: "<5b7b226964223a2230303030303030302d303030302d303030302d303030302d303030303030303030303030222c226e616d65223a22425341222c226d77223a36363433307d2c7b226964223a2230303030303030302d303030302d303030302d303030302d303030303030303030303031222c226e616d65223a22474650222c226d77223a32363930307d2c7b226964223a2230303030303030302d303030302d303030302d303030302d303030303030303030303032222c226e616d65223a224c79736f7a796d65222c226d77223a31343330307d2c7b226964223a2230303030303030302d303030302d303030302d303030302d303030303030303030303033222c226e616d65223a225472797073696e222c226d77223a32333330307d5d>"
         run: |
           mkdir -p shots
-          xcrun simctl bootstatus "$ID" -b > /dev/null
-          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/StockConverter.app
-          for look in light dark; do
-            xcrun simctl ui "$ID" appearance $look
-            xcrun simctl launch --terminate-running-process "$ID" cz.damborik.stockconverter
+          shoot() { # device, look, name
+            xcrun simctl ui "$1" appearance "$2"
+            xcrun simctl launch --terminate-running-process "$1" cz.damborik.stockconverter -proteins.v1 "$PROTEINS"
             sleep 8
-            xcrun simctl io "$ID" screenshot "shots/$look.png"
-          done
+            xcrun simctl io "$1" screenshot "shots/$3.png"
+            # small copy in the log, for reading without downloading the artifact
+            sips -s format jpeg -s formatOptions 60 -Z 900 "shots/$3.png" --out "shots/$3.jpg" > /dev/null
+            echo "::group::shot $3"; base64 -i "shots/$3.jpg" | fold -w 4000; echo "::endgroup::"
+          }
+          ready() {
+            xcrun simctl bootstatus "$1" -b > /dev/null
+            xcrun simctl install "$1" build/Build/Products/Debug-iphonesimulator/StockConverter.app
+          }
+          ready "$ID"; shoot "$ID" light iphone-light; shoot "$ID" dark iphone-dark
+          IPAD=$(xcrun simctl list devices available | grep -m1 iPad | grep -oE '[0-9A-F-]{36}')
+          SMALL=$(xcrun simctl create small "iPhone SE (3rd generation)") && ready "$SMALL" && shoot "$SMALL" light iphone-small
+          ready "$IPAD"; shoot "$IPAD" light ipad
       - uses: actions/upload-artifact@v4
         if: always()
         timeout-minutes: 5

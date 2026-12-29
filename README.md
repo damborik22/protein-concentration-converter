@@ -5,7 +5,7 @@ SwiftUI, iOS 17 or later, works offline. The list is kept on the device; export 
 use the same format as the web version.
 
 - `Core/`: sums, number reading, import and export
-- `App/`: screens and storage
+- `App/`: the keypad, the protein list and storage
 - `Tests/`: includes values from the web version's own formulas
 
 ## TestFlight

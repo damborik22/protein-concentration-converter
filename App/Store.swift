@@ -23,6 +23,9 @@ final class Store {
         return proteins.first { abs($0.mw - mw) < 1e-9 }
     }
 
+    /// The weight in use when it belongs to no protein in the list
+    var otherWeight: Double? { selected == nil ? converter.mw : nil }
+
     func use(_ protein: Protein) { converter.setMW(Num.plain(protein.mw)) }
 
     /// Adds the protein, or replaces the one with the same id. False if an equal one is in the list already.

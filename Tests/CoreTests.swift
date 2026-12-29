@@ -58,9 +58,43 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(c.massText, "0.269")
         c.setMW("")
         XCTAssertEqual(c.massText, "")
-        XCTAssertNil(c.unitFactor)
         c.setMW("26900")
         XCTAssertEqual(c.massText, "0.269")
+    }
+
+    func testKeypad() {
+        var c = Converter()
+        c.press(.digit(2), replacing: true)
+        for key in [Converter.Key.point, .point, .digit(5)] { c.press(key) }
+        XCTAssertEqual(c.massText, "2.5")
+        XCTAssertEqual(c.molarText, "37.634")
+        for _ in 1...5 { c.press(.delete) }
+        XCTAssertEqual(c.massText, "0")
+        XCTAssertEqual(c.molarText, "0")
+        c.press(.digit(0)); c.press(.digit(7))
+        XCTAssertEqual(c.massText, "7")
+        c.press(.point, replacing: true)
+        XCTAssertEqual(c.massText, "0.")
+        c.press(.clear)
+        XCTAssertEqual(c.massText, "0")
+        for _ in 1...20 { c.press(.digit(1)) }
+        XCTAssertEqual(c.massText.count, 12)
+        // a number saved by the earlier version, typed with a comma
+        c.setMass("1,5"); c.press(.digit(2))
+        XCTAssertEqual(c.massText, "1.52")
+    }
+
+    func testActivatingTheOtherFieldKeepsQuantity() {
+        var c = Converter()
+        c.activate(.molar)
+        XCTAssertEqual(c.source, .molar)
+        XCTAssertEqual(c.molarText, "15.053")
+        c.setMassUnit(.ugPerML)
+        XCTAssertEqual(c.massText, "1000") // not 999.97, from the rounded 15.053
+        // now the molar side stays put when the protein changes
+        c.setMW("26900")
+        XCTAssertEqual(c.molarText, "15.053")
+        XCTAssertEqual(c.massText, "404.94")
     }
 
     func testImportLines() {
