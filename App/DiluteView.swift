@@ -91,6 +91,7 @@ struct DiluteView: View {
             replacing = true
         }
         .fontWeight(.semibold)
+        .foregroundStyle(Color.accentColor)
     }
 
     private var proteinMenu: some View {
