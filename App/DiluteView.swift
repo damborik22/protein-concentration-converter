@@ -34,7 +34,7 @@ struct DiluteView: View {
             store.dilution[field] = $0
             replacing = true
         } menu: { menu() }
-        .frame(minHeight: 54, maxHeight: 84)
+        .modifier(CardHeight())
     }
 
     private func press(_ key: Key) {

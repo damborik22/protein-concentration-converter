@@ -4,7 +4,8 @@ import XCTest
 
 /// Draws the screens with example data, to be looked at by a person. Fails only if one cannot be drawn.
 @MainActor final class ScreenTests: XCTestCase {
-    private let small = CGSize(width: 375, height: 667), phone = CGSize(width: 402, height: 874)
+    /// iPhone SE, 39 points taller because the test phone has a higher status bar
+    private let small = CGSize(width: 375, height: 706), phone = CGSize(width: 402, height: 874)
     private let side = CGSize(width: 874, height: 402)
 
     /// The same tests run on an iPhone and on an iPad; the iPad draws only what differs there.

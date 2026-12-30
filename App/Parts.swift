@@ -9,15 +9,20 @@ struct NumberCard<Units: View>: View {
     let activate: () -> Void
     let paste: (String) -> Void
     @ViewBuilder let menu: () -> Units
+    @Environment(\.lowCards) private var low
 
     var body: some View {
         HStack(spacing: 8) {
             Button(action: activate) {
                 // smaller digits where the card is low, as on a small phone
-                ViewThatFits(in: .vertical) {
-                    number(size)
-                    number(size * 0.8)
-                    number(size * 0.65)
+                Group {
+                    if low { line } else {
+                        ViewThatFits(in: .vertical) {
+                            number(size)
+                            number(size * 0.8)
+                            number(size * 0.65)
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -34,7 +39,7 @@ struct NumberCard<Units: View>: View {
             UnitMenu(name: "\(name) unit", unit: unit, background: active ? .activeUnit : .unit, menu: menu)
         }
         .buttonStyle(PressStyle())
-        .padding(.leading, 20).padding(.trailing, 12).padding(.vertical, 4)
+        .padding(.leading, 20).padding(.trailing, 12).padding(.vertical, low ? 2 : 4)
         .foregroundStyle(active ? Color.white : Color.primary)
         .background(active ? Color.active : Color.card, in: RoundedRectangle(cornerRadius: 24))
     }
@@ -48,6 +53,33 @@ struct NumberCard<Units: View>: View {
         }
         .padding(.vertical, 5)
     }
+
+    /// Everything in one line
+    private var line: some View {
+        HStack {
+            Text(hint).font(.footnote.weight(.medium)).lineLimit(1)
+            Spacer(minLength: 8)
+            Text(text.isEmpty ? "–" : text)
+                .font(.system(size: 26, weight: .semibold).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.4)
+        }
+    }
+}
+
+private struct LowCardsKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Set where the cards have to be as low as possible
+    var lowCards: Bool {
+        get { self[LowCardsKey.self] }
+        set { self[LowCardsKey.self] = newValue }
+    }
+}
+
+/// The height of a card in a PadLayout
+struct CardHeight: ViewModifier {
+    @Environment(\.lowCards) private var low
+    func body(content: Content) -> some View { content.frame(minHeight: low ? 44 : 54, maxHeight: low ? 44 : 84) }
 }
 
 /// The unit button. Its menu ends with a way to the unit chooser.
@@ -160,15 +192,14 @@ struct PadLayout<Content: View>: View {
                 }
             } else {
                 ViewThatFits(in: .vertical) {
-                    VStack(spacing: 8) {
-                        content()
-                        NumberPad(press: press).padding(.top, 4).layoutPriority(-1)
-                    }
-                    // a small phone with a long result: the keys stay, the rest scrolls
+                    stack
+                    stack.environment(\.lowCards, true)
+                    // no room for a long result either: the keys stay, the rest scrolls
                     VStack(spacing: 8) {
                         ScrollView { VStack(spacing: 8, content: content) }
                         NumberPad(press: press).padding(.top, 4).fixedSize(horizontal: false, vertical: true)
                     }
+                    .environment(\.lowCards, true)
                 }
                 .frame(maxWidth: 560)
             }
@@ -177,6 +208,13 @@ struct PadLayout<Content: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.page)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    private var stack: some View {
+        VStack(spacing: 8) {
+            content()
+            NumberPad(press: press).padding(.top, 4).layoutPriority(-1)
+        }
     }
 }
 
