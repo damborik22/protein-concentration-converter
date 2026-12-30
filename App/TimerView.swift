@@ -67,7 +67,7 @@ struct TimerView: View {
                     }
                     HStack {
                         Button { start(plan) } label: { Label("Start", systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 36) }
-                            .buttonStyle(.borderedProminent).disabled(plan.steps.isEmpty)
+                            .buttonStyle(.borderedProminent).tint(.mainButton).disabled(plan.steps.isEmpty)
                         Button { editing = plan } label: { Text("Edit").frame(minWidth: 60, minHeight: 36) }.buttonStyle(.bordered)
                     }
                 } header: { Text(plan.name) }
@@ -95,7 +95,7 @@ struct TimerView: View {
                 } label: {
                     Text(run.following.map { "Start: \($0.name)" } ?? "Finish").font(.headline).frame(maxWidth: .infinity, minHeight: 52)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(.mainButton)
             } footer: {
                 Text(silent ? "Notifications are off for this app, so it can't ring. Turn them on in Settings."
                      : "The next step starts when you tap, so moving the tubes doesn't cost time. In silent mode the phone won't make a sound.")
@@ -105,7 +105,7 @@ struct TimerView: View {
                     Button { go(to: i) } label: {
                         HStack {
                             Image(systemName: i < run.index ? "checkmark.circle.fill" : i == run.index ? "timer" : "circle")
-                                .foregroundStyle(i <= run.index ? Color.accentColor : Color.secondary)
+                                .foregroundStyle(i == run.index ? Color.current : i < run.index ? Color.accentColor : Color.secondary)
                             Text(step.name).foregroundStyle(Color.primary).fontWeight(i == run.index ? .semibold : .regular)
                             Spacer()
                             Text(TimerProtocol.clock(step.seconds)).monospacedDigit().foregroundStyle(Color.secondary)
