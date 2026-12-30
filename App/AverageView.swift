@@ -15,7 +15,7 @@ struct AverageView: View {
                            activate: { replacing = true }, paste: { store.readings.entry = $0; replacing = true }) {
                     UnitPicker(units: store.concUnits, selection: r.unit) { store.readings.unit = $0 }
                 }
-                .frame(minHeight: 54, maxHeight: 84)
+                .modifier(CardHeight())
                 Button(action: add) {
                     Label("Add reading", systemImage: "plus").font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 48)
