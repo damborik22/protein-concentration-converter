@@ -66,7 +66,11 @@ struct TimerView: View {
                         LabeledContent(step.name, value: TimerProtocol.clock(step.seconds)).monospacedDigit()
                     }
                     HStack {
-                        Button { start(plan) } label: { Label("Start", systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 36) }
+                        Button { start(plan) } label: {
+                            // a list would draw the symbol in the accent color
+                            Label { Text("Start") } icon: { Image(systemName: "play.fill").foregroundStyle(Color.white) }
+                                .frame(maxWidth: .infinity, minHeight: 36)
+                        }
                             .buttonStyle(.borderedProminent).tint(.mainButton).disabled(plan.steps.isEmpty)
                         Button { editing = plan } label: { Text("Edit").frame(minWidth: 60, minHeight: 36) }.buttonStyle(.bordered)
                     }
