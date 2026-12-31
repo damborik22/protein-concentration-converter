@@ -254,7 +254,7 @@ struct UnitsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            AppList {
                 section("Mass concentration", ConcUnit.allCases.filter { $0.dimension == .mass }.map(\.rawValue))
                 section("Molar concentration", ConcUnit.allCases.filter { $0.dimension == .molar }.map(\.rawValue))
                 section("Other concentration", ["×", "%", "U/µL", "U/mL"])
@@ -287,6 +287,22 @@ struct UnitsView: View {
         .disabled(on && !store.canHide(unit))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
+}
+
+/// A list in the colors of the keypad screens
+struct AppList<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View { List { Group(content: content).listRowBackground(Color.card) }.onPage() }
+}
+
+/// A form in the colors of the keypad screens
+struct AppForm<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View { Form { Group(content: content).listRowBackground(Color.card) }.onPage() }
+}
+
+private extension View {
+    func onPage() -> some View { scrollContentBackground(.hidden).background(Color.page) }
 }
 
 /// Dims while pressed, at once, so every tap is seen

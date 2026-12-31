@@ -22,7 +22,7 @@ struct ImportView: View {
         let parsed = ProteinList.parse(text)
         let fresh = store.new(in: parsed.proteins)
         NavigationStack {
-            Form {
+            AppForm {
                 Section {
                     TextEditor(text: $text)
                         .font(.body.monospaced())

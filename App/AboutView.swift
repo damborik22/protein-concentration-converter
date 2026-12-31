@@ -10,7 +10,7 @@ struct AboutView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            AppList {
                 Section {
                     Text("Protein Lab Tools").font(.title2.weight(.bold))
                     LabeledContent("Version", value: version)

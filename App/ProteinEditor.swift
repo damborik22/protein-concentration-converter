@@ -24,7 +24,7 @@ struct ProteinEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AppForm {
                 Section {
                     TextField("Protein name", text: $name)
                         .autocorrectionDisabled().textInputAutocapitalization(.never)

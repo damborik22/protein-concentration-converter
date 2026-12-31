@@ -6,7 +6,7 @@ struct RecipesView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            AppList {
                 section(.buffer, "Buffers")
                 section(.mix, "Master mixes")
             }
@@ -66,7 +66,7 @@ struct RecipeView: View {
     private func content(_ recipe: Recipe, _ i: Int) -> some View {
         let plan = recipe.plan
         let binding = Binding(get: { store.recipes.first { $0.id == id } ?? recipe }, set: { if store.recipes.indices.contains(i) { store.recipes[i] = $0 } })
-        return List {
+        return AppList {
             Section {
                 HStack {
                     Text(recipe.kind == .buffer ? "Make" : "One reaction")
@@ -150,7 +150,7 @@ struct RecipeEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AppForm {
                 Section { TextField(recipe.kind == .buffer ? "Buffer name" : "Master mix name", text: $recipe.name) }
                 Section("Components") {
                     ForEach($recipe.components) { $component in
@@ -192,7 +192,7 @@ struct ComponentEditor: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        Form {
+        AppForm {
             Section {
                 HStack {
                     TextField("Name", text: $component.name).autocorrectionDisabled()

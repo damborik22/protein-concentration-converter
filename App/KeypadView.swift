@@ -137,7 +137,7 @@ struct WeightEntry: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AppForm {
                 Section {
                     HStack {
                         TextField("Molecular weight", text: $weight).keyboardType(.decimalPad).focused($focused)
