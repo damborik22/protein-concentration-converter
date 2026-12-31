@@ -17,8 +17,11 @@ struct AboutView: View {
                 } footer: {
                     Text("Made at Loschmidt Laboratories, Masaryk University.")
                 }
+                Section("Sequence") {
+                    Text("Computed with the methods of ProtParam (Gasteiger et al., 2005) at ExPASy.")
+                }
                 Section("Your data") {
-                    Text("Proteins, recipes and timers stay on this device. The app sends nothing anywhere.")
+                    Text("Proteins, sequences, recipes and timers stay on this device. The app sends nothing anywhere.")
                 }
             }
             .navigationTitle("About")

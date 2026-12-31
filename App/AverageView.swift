@@ -28,6 +28,7 @@ struct AverageView: View {
             .navigationTitle("Average")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                PageSwitch(pages: [.convert, .average])
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Clear") { store.readings.values = []; store.readings.entry = "0" }.disabled(r.values.isEmpty)
                 }

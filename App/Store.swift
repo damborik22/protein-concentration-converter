@@ -9,13 +9,19 @@ final class Store {
     var converter: Converter { didSet { if converter != oldValue { save(converter, Self.converterKey) } } }
 
     var dilution: Dilution { didSet { if dilution != oldValue { save(dilution, "dilution.v1") } } }
+    var serial: SerialDilution { didSet { if serial != oldValue { save(serial, "serial.v1") } } }
+    var sequence: SequenceEntry { didSet { if sequence != oldValue { save(sequence, "sequence.v1") } } }
     var readings: Readings { didSet { if readings != oldValue { save(readings, "readings.v1") } } }
     var recipes: [Recipe] { didSet { if recipes != oldValue { save(recipes, "recipes.v1") } } }
     var protocols: [TimerProtocol] { didSet { if protocols != oldValue { save(protocols, "protocols.v1") } } }
     var run: TimerRun? { didSet { if run != oldValue { save(run, "run.v1") } } }
     /// the units shown in menus, by name
     private(set) var units: Set<String> { didSet { save(units, "units.v1") } }
-    var tab: AppTab { didSet { defaults.set(tab.rawValue, forKey: "tab") } }
+    var tab: AppTab { didSet { defaults.set(tab.rawValue, forKey: "tab"); lastPage[tab.group] = tab } }
+    /// The page to open the app with. Nil is the one that was open last.
+    var startTab: AppTab? { didSet { defaults.set(startTab?.rawValue, forKey: "startTab") } }
+    /// Tabs with two pages come back to the one that was open
+    private var lastPage: [AppTab: AppTab] = [:]
 
     private let defaults: UserDefaults
     private static let proteinsKey = "proteins.v1", converterKey = "converter.v1"
@@ -25,12 +31,24 @@ final class Store {
         proteins = Self.load([Protein].self, Self.proteinsKey, from: defaults) ?? Protein.defaults
         converter = Self.load(Converter.self, Self.converterKey, from: defaults) ?? Converter()
         dilution = Self.load(Dilution.self, "dilution.v1", from: defaults) ?? Dilution()
+        serial = Self.load(SerialDilution.self, "serial.v1", from: defaults) ?? SerialDilution()
+        sequence = Self.load(SequenceEntry.self, "sequence.v1", from: defaults) ?? SequenceEntry()
         readings = Self.load(Readings.self, "readings.v1", from: defaults) ?? Readings()
         recipes = Self.load([Recipe].self, "recipes.v1", from: defaults) ?? Recipe.examples
         protocols = Self.load([TimerProtocol].self, "protocols.v1", from: defaults) ?? [.heatShock]
         run = Self.load(TimerRun?.self, "run.v1", from: defaults) ?? nil
         units = Self.load(Set<String>.self, "units.v1", from: defaults) ?? Self.usualUnits
-        tab = defaults.string(forKey: "tab").flatMap { AppTab(rawValue: $0) } ?? .convert
+        let start = defaults.string(forKey: "startTab").flatMap { AppTab(rawValue: $0) }
+        let page = start ?? defaults.string(forKey: "tab").flatMap { AppTab(rawValue: $0) } ?? .convert
+        startTab = start
+        tab = page
+        lastPage[page.group] = page
+    }
+
+    /// The open tab of the tab bar
+    var group: AppTab {
+        get { tab.group }
+        set { if newValue != tab.group { tab = lastPage[newValue] ?? newValue } }
     }
 
     // MARK: Units
@@ -107,4 +125,28 @@ final class Store {
     }
 }
 
-enum AppTab: String { case convert, dilute, recipes, average, timer }
+/// Every page. Average sits in the Convert tab and serial dilution in the Dilute tab, because an iPhone shows five tabs.
+enum AppTab: String, CaseIterable, Identifiable {
+    case convert, average, dilute, serial, sequence, recipes, timer
+    var id: String { rawValue }
+
+    var group: AppTab {
+        switch self {
+        case .average: return .convert
+        case .serial: return .dilute
+        default: return self
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .convert: return "Convert"
+        case .average: return "Average"
+        case .dilute: return "Dilute"
+        case .serial: return "Serial"
+        case .sequence: return "Sequence"
+        case .recipes: return "Recipes"
+        case .timer: return "Timers"
+        }
+    }
+}

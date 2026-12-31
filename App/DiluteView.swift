@@ -22,6 +22,7 @@ struct DiluteView: View {
             }
             .navigationTitle("Dilution")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { PageSwitch(pages: [.dilute, .serial]) }
         }
     }
 

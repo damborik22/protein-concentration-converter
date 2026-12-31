@@ -5,14 +5,31 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var store = store
-        TabView(selection: $store.tab) {
-            ConvertView().tint(Color("AccentColor")).tabItem { Label("Convert", systemImage: "arrow.left.arrow.right") }.tag(AppTab.convert)
-            DiluteView().tint(Color("AccentColor")).tabItem { Label("Dilute", systemImage: "drop") }.tag(AppTab.dilute)
+        TabView(selection: $store.group) {
+            Group { if store.tab == .average { AverageView() } else { ConvertView() } }
+                .tint(Color("AccentColor")).tabItem { Label("Convert", systemImage: "arrow.left.arrow.right") }.tag(AppTab.convert)
+            Group { if store.tab == .serial { SerialView() } else { DiluteView() } }
+                .tint(Color("AccentColor")).tabItem { Label("Dilute", systemImage: "drop") }.tag(AppTab.dilute)
+            SequenceView().tint(Color("AccentColor")).tabItem { Label("Sequence", systemImage: "textformat.abc") }.tag(AppTab.sequence)
             RecipesView().tint(Color("AccentColor")).tabItem { Label("Recipes", systemImage: "testtube.2") }.tag(AppTab.recipes)
-            AverageView().tint(Color("AccentColor")).tabItem { Label("Average", systemImage: "plusminus") }.tag(AppTab.average)
             TimerView().tint(Color("AccentColor")).tabItem { Label("Timers", systemImage: "timer") }.tag(AppTab.timer)
         }
         .tint(.current) // the open tab; the screens set their own tint back
+    }
+}
+
+/// Goes between the two pages of a tab, in the middle of the navigation bar
+struct PageSwitch: ToolbarContent {
+    let pages: [AppTab]
+    @Environment(Store.self) private var store
+
+    var body: some ToolbarContent {
+        @Bindable var store = store
+        ToolbarItem(placement: .principal) {
+            Picker("Page", selection: $store.tab) { ForEach(pages) { Text($0.title).tag($0) } }
+                .pickerStyle(.segmented)
+                .frame(width: 176)
+        }
     }
 }
 
@@ -57,6 +74,7 @@ struct ConvertView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        PageSwitch(pages: [.convert, .average])
         ToolbarItem(placement: .topBarLeading) {
             if isWide { EditButton() } else {
                 Button { listing = true } label: { Label("Proteins", systemImage: "list.bullet") }
@@ -69,9 +87,24 @@ struct ConvertView: View {
                 }
                 Button { importing = true } label: { Label("Import proteins", systemImage: "square.and.arrow.down") }
                 Button { choosingUnits = true } label: { Label("Choose units", systemImage: "checklist") }
+                StartPicker()
                 Button { showingAbout = true } label: { Label("About", systemImage: "info.circle") }
             } label: { Label("More", systemImage: "ellipsis.circle") }
             Button { adding = true } label: { Label("Add protein", systemImage: "plus") }
         }
+    }
+}
+
+/// Which page the app opens with
+private struct StartPicker: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        @Bindable var store = store
+        Picker(selection: $store.startTab) {
+            Text("Last used").tag(AppTab?.none)
+            ForEach(AppTab.allCases) { Text($0.title).tag(AppTab?.some($0)) }
+        } label: { Label("Open app with", systemImage: "arrow.up.forward.app") }
+        .pickerStyle(.menu)
     }
 }
