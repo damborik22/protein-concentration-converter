@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What ProtParam tells about a pasted sequence
+/// What ProtParam tells about a pasted sequence. Shown inside the More tab.
 struct SequenceView: View {
     @Environment(Store.self) private var store
     @State private var adding = false
@@ -12,34 +12,29 @@ struct SequenceView: View {
         let input = input
         let whole = input.sequence
         let part = whole.flatMap { $0.part(store.sequence.first ?? 1, store.sequence.last ?? $0.count) }
-        NavigationStack {
-            AppForm {
-                entry(input)
-                if let whole { cut(whole) }
-                if let part {
-                    main(part)
-                    more(part)
-                    composition(part)
-                }
+        AppForm {
+            entry(input)
+            if let whole { cut(whole) }
+            if let part {
+                main(part)
+                more(part)
+                composition(part)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Sequence")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Clear") { store.sequence.text = "" }.disabled(store.sequence.text.isEmpty)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: part?.report(name: input.name) ?? "").disabled(part == nil)
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { typing = false }
-                }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Sequence")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: part?.report(name: input.name) ?? "").disabled(part == nil)
             }
-            .sheet(isPresented: $adding) {
-                ProteinEditor(protein: nil, name: input.name ?? "", mw: part.map { ($0.weight * 10).rounded() / 10 })
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { typing = false }
             }
+        }
+        .sheet(isPresented: $adding) {
+            ProteinEditor(protein: nil, name: input.name ?? "", mw: part.map { ($0.weight * 10).rounded() / 10 })
         }
     }
 
@@ -53,11 +48,16 @@ struct SequenceView: View {
                 .font(.callout.monospaced())
                 .autocorrectionDisabled().textInputAutocapitalization(.characters)
                 .focused($typing)
-            PasteButton(payloadType: String.self) { texts in
-                guard let text = texts.first else { return }
-                Task { @MainActor in store.sequence.text = text }
+            HStack {
+                PasteButton(payloadType: String.self) { texts in
+                    guard let text = texts.first else { return }
+                    Task { @MainActor in store.sequence.text = text }
+                }
+                .buttonBorderShape(.capsule)
+                Spacer()
+                Button("Clear") { store.sequence.text = "" }
+                    .buttonStyle(.borderless).disabled(store.sequence.text.isEmpty)
             }
-            .buttonBorderShape(.capsule)
         } footer: {
             if let bad = input.unknown.first {
                 Text("\(String(bad.letter)) at position \(bad.position) is not an amino acid. Correct it to see the results.").foregroundStyle(Color.warning)

@@ -45,10 +45,13 @@ final class Store {
         lastPage[page.group] = page
     }
 
+    /// The page to show in a tab that has several, also while another tab is open
+    func page(in group: AppTab) -> AppTab { lastPage[group] ?? group }
+
     /// The open tab of the tab bar
     var group: AppTab {
         get { tab.group }
-        set { if newValue != tab.group { tab = lastPage[newValue] ?? newValue } }
+        set { if newValue != tab.group { tab = page(in: newValue) } }
     }
 
     // MARK: Units
@@ -125,15 +128,15 @@ final class Store {
     }
 }
 
-/// Every page. Average sits in the Convert tab and serial dilution in the Dilute tab, because an iPhone shows five tabs.
+/// Every page. An iPhone shows five tabs, so serial dilution shares the Dilute tab and the tools used less are under More.
 enum AppTab: String, CaseIterable, Identifiable {
-    case convert, average, dilute, serial, sequence, recipes, timer
+    case convert, dilute, serial, average, timer, sequence, recipes, more
     var id: String { rawValue }
 
     var group: AppTab {
         switch self {
-        case .average: return .convert
         case .serial: return .dilute
+        case .sequence, .recipes: return .more
         default: return self
         }
     }
@@ -147,6 +150,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .sequence: return "Sequence"
         case .recipes: return "Recipes"
         case .timer: return "Timers"
+        case .more: return "More"
         }
     }
 }

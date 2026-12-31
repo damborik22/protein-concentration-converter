@@ -145,8 +145,9 @@ final class CoreTests: XCTestCase {
         let store = Store(defaults: defaults)
         store.tab = .serial
         XCTAssertEqual(store.group, .dilute)
-        store.group = .recipes
-        XCTAssertEqual(store.tab, .recipes)
+        store.tab = .recipes
+        XCTAssertEqual(store.group, .more)
+        XCTAssertEqual(store.page(in: .dilute), .serial)
         store.group = .dilute
         XCTAssertEqual(store.tab, .serial) // comes back to the page that was open
         store.sequence.text = "MKR"

@@ -59,6 +59,7 @@ import XCTest
         try await draw("dark-buffer", NavigationStack { RecipeView(id: lists.recipes[0].id) }, lists, phone, dark: true)
         try await draw("dark-buffer-edit", RecipeEditor(recipe: lists.recipes[0]), lists, phone, dark: true)
         try await draw("dark-proteins", NavigationStack { ProteinsView() }, lists, phone, dark: true)
+        try await draw("dark-more", RootView(), try store(.more), phone, dark: true)
         try await draw("dark-units", UnitsView(), lists, phone, dark: true)
         try await draw("dark-about", AboutView(), lists, phone, dark: true)
         try await draw("phone-dilute", RootView(), try store(.dilute), phone)
