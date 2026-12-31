@@ -69,7 +69,7 @@ struct SerialView: View {
                 }
                 tubes(plan)
                 Button("Make tube 1 from stock") { makeFirst(plan) }
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Color.accentColor)
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Color.accentColor).padding(.horizontal, 16)
             case .incomplete: message("Enter all four numbers.")
             case .weakFactor: message("The factor has to be more than 1.")
             case .tubeCount: message("Use 2 to \(SerialDilution.most) tubes.")
