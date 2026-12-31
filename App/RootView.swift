@@ -6,12 +6,13 @@ struct RootView: View {
     var body: some View {
         @Bindable var store = store
         TabView(selection: $store.tab) {
-            ConvertView().tabItem { Label("Convert", systemImage: "arrow.left.arrow.right") }.tag(AppTab.convert)
-            DiluteView().tabItem { Label("Dilute", systemImage: "drop") }.tag(AppTab.dilute)
-            RecipesView().tabItem { Label("Recipes", systemImage: "testtube.2") }.tag(AppTab.recipes)
-            AverageView().tabItem { Label("Average", systemImage: "plusminus") }.tag(AppTab.average)
-            TimerView().tabItem { Label("Timers", systemImage: "timer") }.tag(AppTab.timer)
+            ConvertView().tint(Color("AccentColor")).tabItem { Label("Convert", systemImage: "arrow.left.arrow.right") }.tag(AppTab.convert)
+            DiluteView().tint(Color("AccentColor")).tabItem { Label("Dilute", systemImage: "drop") }.tag(AppTab.dilute)
+            RecipesView().tint(Color("AccentColor")).tabItem { Label("Recipes", systemImage: "testtube.2") }.tag(AppTab.recipes)
+            AverageView().tint(Color("AccentColor")).tabItem { Label("Average", systemImage: "plusminus") }.tag(AppTab.average)
+            TimerView().tint(Color("AccentColor")).tabItem { Label("Timers", systemImage: "timer") }.tag(AppTab.timer)
         }
+        .tint(.current) // the open tab; the screens set their own tint back
     }
 }
 

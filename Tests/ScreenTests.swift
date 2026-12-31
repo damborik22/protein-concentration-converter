@@ -47,6 +47,14 @@ import XCTest
         }
         if isPad { return }
         try await draw("dark-average", RootView(), try store(.average), phone, dark: true)
+        try await draw("dark-convert", RootView(), try store(.convert), phone, dark: true)
+        try await draw("phone-timers", RootView(), try store(.timer), phone)
+        try await draw("dark-timers", RootView(), try store(.timer), phone, dark: true)
+        let running = try store(.timer)
+        running.run = TimerRun(.heatShock)
+        try await draw("dark-timer", RootView(), running, phone, dark: true)
+        try await draw("dark-dilute", RootView(), try store(.dilute), phone, dark: true)
+        try await draw("phone-dilute", RootView(), try store(.dilute), phone)
     }
 
     func testDrawDilutionWithWarning() async throws {

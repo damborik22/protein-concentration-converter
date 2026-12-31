@@ -47,11 +47,19 @@ struct NumberCard<Units: View>: View {
     private func number(_ size: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(hint).font(.footnote.weight(.medium)).lineLimit(1)
-            Text(text.isEmpty ? "–" : text)
-                .font(.system(size: size, weight: .semibold).monospacedDigit())
-                .lineLimit(1).minimumScaleFactor(0.4)
+            HStack(spacing: 4) {
+                Text(text.isEmpty ? "–" : text)
+                    .font(.system(size: size, weight: .semibold).monospacedDigit())
+                    .lineLimit(1).minimumScaleFactor(0.4)
+                cursor(size)
+            }
         }
         .padding(.vertical, 5)
+    }
+
+    /// Shows where the keys type
+    @ViewBuilder private func cursor(_ size: CGFloat) -> some View {
+        if active { Capsule().fill(Color.cursor).frame(width: 3, height: size * 0.86) }
     }
 
     /// Everything in one line
@@ -62,6 +70,7 @@ struct NumberCard<Units: View>: View {
             Text(text.isEmpty ? "–" : text)
                 .font(.system(size: 26, weight: .semibold).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.4)
+            cursor(26).padding(.leading, -4)
         }
     }
 }
@@ -288,12 +297,19 @@ struct PressStyle: ButtonStyle {
 }
 
 extension Color {
-    static let page = Color(light: 0xE9EEF4, dark: 0x0B1219)
-    static let card = Color(light: 0xFFFFFF, dark: 0x1D2935)
-    static let quietKey = Color(light: 0xD3DDE8, dark: 0x2F3F4F)
-    static let unit = Color(light: 0xE9EEF4, dark: 0x2F3F4F)
-    static let active = Color(light: 0x0F4C81, dark: 0x1A568C)
-    static let activeUnit = Color(light: 0x2B6397, dark: 0x34719F)
+    static let page = Color(light: 0xE9EEF4, dark: 0x081320)
+    static let card = Color(light: 0xFFFFFF, dark: 0x1B2838)
+    static let quietKey = Color(light: 0xD3DDE8, dark: 0x2C3C4F)
+    static let unit = Color(light: 0xE9EEF4, dark: 0x2C3C4F)
+    // the midnight and the red of the app icon; red only shows where you are and what to press
+    static let active = Color(light: 0x0A3157, dark: 0x164A7E)
+    static let activeUnit = Color(light: 0x294B70, dark: 0x2F6296)
+    /// Behind white text. The icon's own red is too light for that.
+    static let mainButton = Color(light: 0xCB2640, dark: 0xD0304A)
+    /// Red text and symbols
+    static let current = Color(light: 0xC4203A, dark: 0xFF8092)
+    /// On an active card
+    static let cursor = Color(light: 0xF5495F, dark: 0xFF7285)
     static let warning = Color(light: 0xA34A00, dark: 0xFFB266)
 
     private init(light: UInt32, dark: UInt32) {

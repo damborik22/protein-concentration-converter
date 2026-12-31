@@ -20,7 +20,7 @@ struct AverageView: View {
                     Label("Add reading", systemImage: "plus").font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .foregroundStyle(Color.white)
-                        .background(Color.active, in: RoundedRectangle(cornerRadius: 16))
+                        .background(Color.mainButton, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(PressStyle())
                 .keyboardShortcut(.return, modifiers: [])
