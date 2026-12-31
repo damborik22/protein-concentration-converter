@@ -59,7 +59,7 @@ struct TimerView: View {
     }
 
     private var list: some View {
-        List {
+        AppList {
             ForEach(store.protocols) { plan in
                 Section {
                     ForEach(plan.steps) { step in
@@ -80,7 +80,7 @@ struct TimerView: View {
     }
 
     private func running(_ run: TimerRun) -> some View {
-        List {
+        AppList {
             Section {
                 TimelineView(.periodic(from: .now, by: 0.5)) { context in
                     let left = run.left(at: context.date)
@@ -151,7 +151,7 @@ struct ProtocolEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            AppForm {
                 Section { TextField("Protocol name", text: $plan.name) }
                 Section {
                     ForEach($plan.steps) { $step in

@@ -10,7 +10,7 @@ struct ProteinsView: View {
     @State private var enteringWeight = false
 
     var body: some View {
-        List {
+        AppList {
             Section {
                 ForEach(store.proteins) { protein in
                     Button {
