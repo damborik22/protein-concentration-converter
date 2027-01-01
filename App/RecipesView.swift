@@ -1,25 +1,23 @@
 import SwiftUI
 
+/// Shown inside the More tab, which also opens the recipes
 struct RecipesView: View {
     @Environment(Store.self) private var store
     @State private var creating: Recipe?
 
     var body: some View {
-        NavigationStack {
-            AppList {
-                section(.buffer, "Buffers")
-                section(.mix, "Master mixes")
-            }
-            .navigationTitle("Recipes")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: UUID.self) { RecipeView(id: $0) }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("New buffer") { creating = Recipe(kind: .buffer, volume: 500, unit: .mL) }
-                        Button("New master mix") { creating = Recipe(kind: .mix, volume: 50, unit: .uL) }
-                    } label: { Label("Add recipe", systemImage: "plus") }
-                }
+        AppList {
+            section(.buffer, "Buffers")
+            section(.mix, "Master mixes")
+        }
+        .navigationTitle("Recipes")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("New buffer") { creating = Recipe(kind: .buffer, volume: 500, unit: .mL) }
+                    Button("New master mix") { creating = Recipe(kind: .mix, volume: 50, unit: .uL) }
+                } label: { Label("Add recipe", systemImage: "plus") }
             }
         }
         .sheet(item: $creating) { RecipeEditor(recipe: $0) }

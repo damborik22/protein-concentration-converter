@@ -39,7 +39,7 @@ import XCTest
     }
 
     func testDrawTabs() async throws {
-        for (tab, name) in [(AppTab.convert, "convert"), (.dilute, "dilute"), (.average, "average")] {
+        for (tab, name) in [(AppTab.convert, "convert"), (.dilute, "dilute"), (.serial, "serial"), (.average, "average")] {
             let store = try store(tab)
             if isPad { try await draw("pad-\(name)", RootView(), store); continue }
             try await draw("small-\(name)", RootView(), store, small)
@@ -59,9 +59,29 @@ import XCTest
         try await draw("dark-buffer", NavigationStack { RecipeView(id: lists.recipes[0].id) }, lists, phone, dark: true)
         try await draw("dark-buffer-edit", RecipeEditor(recipe: lists.recipes[0]), lists, phone, dark: true)
         try await draw("dark-proteins", NavigationStack { ProteinsView() }, lists, phone, dark: true)
+        try await draw("dark-more", RootView(), try store(.more), phone, dark: true)
         try await draw("dark-units", UnitsView(), lists, phone, dark: true)
         try await draw("dark-about", AboutView(), lists, phone, dark: true)
         try await draw("phone-dilute", RootView(), try store(.dilute), phone)
+    }
+
+    func testDrawSequence() async throws {
+        let store = try store(.sequence)
+        if !isPad { try await draw("small-sequence-empty", RootView(), store, small) }
+        store.sequence.text = """
+        >Lysozyme with a His-tag
+        MHHHHHHENLYFQGKVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL
+        """
+        if isPad { return try await draw("pad-sequence", RootView(), store) }
+        try await draw("small-sequence", RootView(), store, small)
+        try await draw("dark-sequence", RootView(), store, phone, dark: true)
+        // tall, to see the whole list
+        try await draw("tall-sequence", RootView(), store, CGSize(width: 402, height: 1700), dark: true)
+        store.sequence.first = 14
+        try await draw("tall-sequence-cut", RootView(), store, CGSize(width: 402, height: 1700))
+        store.sequence.text = "MKXR"
+        try await draw("phone-sequence-wrong", RootView(), store, phone)
+        try await draw("dark-serial", RootView(), try self.store(.serial), phone, dark: true)
     }
 
     func testDrawDilutionWithWarning() async throws {

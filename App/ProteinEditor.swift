@@ -11,10 +11,11 @@ struct ProteinEditor: View {
     @State private var duplicate = false
     @FocusState private var nameFocused: Bool
 
-    init(protein: Protein?) {
+    /// `name` and `mw` fill in a new protein
+    init(protein: Protein?, name: String = "", mw: Double? = nil) {
         self.protein = protein
-        _name = State(initialValue: protein?.name ?? "")
-        _weight = State(initialValue: protein.map { Num.plain($0.mw) } ?? "")
+        _name = State(initialValue: protein?.name ?? name)
+        _weight = State(initialValue: (protein?.mw ?? mw).map(Num.plain) ?? "")
     }
 
     private var mw: Double? {

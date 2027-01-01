@@ -138,6 +138,30 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(again.add(Protein.defaults), 1)
     }
 
+    @MainActor func testTabs() throws {
+        let suite = "test-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = Store(defaults: defaults)
+        store.tab = .serial
+        XCTAssertEqual(store.group, .dilute)
+        store.tab = .recipes
+        XCTAssertEqual(store.group, .more)
+        XCTAssertEqual(store.page(in: .dilute), .serial)
+        store.group = .dilute
+        XCTAssertEqual(store.tab, .serial) // comes back to the page that was open
+        store.sequence.text = "MKR"
+        store.sequence.first = 2
+        XCTAssertEqual(Store(defaults: defaults).tab, .serial)
+        XCTAssertEqual(Store(defaults: defaults).sequence, store.sequence)
+        store.startTab = .timer
+        XCTAssertEqual(Store(defaults: defaults).tab, .timer)
+        store.startTab = nil
+        XCTAssertEqual(Store(defaults: defaults).tab, .serial)
+        store.sequence.text = "MK"
+        XCTAssertNil(store.sequence.first)
+    }
+
     func testDilution() throws {
         var d = Dilution()
         func result(_ mw: Double? = nil) throws -> Dilution.Result {
@@ -226,5 +250,89 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(TimerRun(TimerProtocol()))
         XCTAssertEqual(TimerProtocol.clock(3661), "1:01:01")
         XCTAssertEqual(TimerProtocol.clock(45), "0:45")
+    }
+
+    // MARK: Sequence
+
+    private static let lysozyme = "KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL"
+
+    /// Hen egg lysozyme: the values ProtParam is known to give. The rest was computed with Biopython.
+    func testProtParam() throws {
+        let s = try XCTUnwrap(ProteinSequence.read(Self.lysozyme).sequence)
+        XCTAssertEqual(s.count, 129)
+        XCTAssertEqual(s.weight, 14313.1, accuracy: 0.1)
+        XCTAssertEqual(s.isoelectricPoint, 9.32, accuracy: 0.005)
+        XCTAssertEqual(s.extinction(bridged: false), 37470)
+        XCTAssertEqual(s.extinction(bridged: true), 37970)
+        XCTAssertEqual(s.absorbance(bridged: true), 2.653, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(s.instability), 16.09, accuracy: 0.005)
+        XCTAssertEqual(s.aliphatic, 65.12, accuracy: 0.005)
+        XCTAssertEqual(s.gravy, -0.472, accuracy: 0.0005)
+        XCTAssertEqual(s.charge(pH: 7.4), 7.38, accuracy: 0.005)
+        XCTAssertEqual(s.formula, "C613H959N193O185S10")
+        XCTAssertEqual(s.halfLife.coli, "2 min")
+    }
+
+    /// Every residue once, and pairs from all over the instability table
+    func testProtParamOnOtherSequences() throws {
+        let cases: [(String, Double, Double, Double, Double)] = [
+            ("WYVTSRQPNMLKIHGFEDCA", 2395.71, 6.742, 36.27, -0.49),
+            ("MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG", 8564.74, 6.562, 36.055, -0.489),
+        ]
+        for (text, weight, pI, instability, gravy) in cases {
+            let s = try XCTUnwrap(ProteinSequence.read(text).sequence)
+            XCTAssertEqual(s.weight, weight, accuracy: 0.2)
+            XCTAssertEqual(s.isoelectricPoint, pI, accuracy: 0.002)
+            XCTAssertEqual(try XCTUnwrap(s.instability), instability, accuracy: 0.002)
+            XCTAssertEqual(s.gravy, gravy, accuracy: 0.001)
+        }
+    }
+
+    func testReadSequence() {
+        let fasta = ProteinSequence.read(">sp|P00698|LYSC_CHICK Lysozyme C OS=Gallus gallus\n  1 mkrh\r\n 11 GLDN*\n")
+        XCTAssertEqual(fasta.name, "Lysozyme C")
+        XCTAssertEqual(fasta.sequence?.text, "MKRHGLDN")
+        XCTAssertFalse(fasta.hasMore)
+        let two = ProteinSequence.read(">a\nMK\n>b\nGG")
+        XCTAssertEqual(two.sequence?.text, "MK")
+        XCTAssertTrue(two.hasMore)
+        let bad = ProteinSequence.read("MKXR")
+        XCTAssertEqual(bad.unknown, [.init(letter: "X", position: 3)])
+        XCTAssertNil(bad.sequence)
+        XCTAssertNil(ProteinSequence.read("").sequence)
+        XCTAssertTrue(ProteinSequence.read("ATGGCTAGCAAAGGTGAACTG".replacingOccurrences(of: "\n", with: "")).looksLikeDNA)
+    }
+
+    func testRemoveTag() throws {
+        let tagged = try XCTUnwrap(ProteinSequence.read("MHHHHHHENLYFQG" + Self.lysozyme).sequence)
+        let site = try XCTUnwrap(tagged.sites.first)
+        XCTAssertEqual(site, .init(protease: "TEV", after: 13))
+        let kept = tagged.kept(site)
+        XCTAssertEqual(tagged.part(kept.lowerBound, kept.upperBound)?.text, "G" + Self.lysozyme)
+        let end = try XCTUnwrap(ProteinSequence.read(Self.lysozyme + "LVPRGSHHHHHH").sequence)
+        XCTAssertEqual(end.kept(try XCTUnwrap(end.sites.first)), 1...133)
+        XCTAssertNil(tagged.part(5, 4))
+        XCTAssertNil(tagged.part(0, 4))
+    }
+
+    // MARK: Serial dilution
+
+    func testSerialDilution() {
+        var s = SerialDilution()
+        s.tubesText = "6" // the next two would end in a 5 to round
+        guard case .ok(let half) = s.outcome else { return XCTFail() }
+        XCTAssertEqual(half.transfer, 100e-6, accuracy: 1e-12)
+        XCTAssertEqual(half.first, 200e-6, accuracy: 1e-12)
+        XCTAssertEqual(half.buffer, 100e-6, accuracy: 1e-12)
+        XCTAssertEqual(half.concentrations.map { s.text($0, units: ConcUnit.allCases) },
+                       ["10 µM", "5 µM", "2.5 µM", "1.25 µM", "625 nM", "312.5 nM"])
+        XCTAssertEqual(s.text(0.625e-6, units: [.uM]), "0.625 µM")
+        s.factorText = "10"; s.volumeText = "90"
+        guard case .ok(let ten) = s.outcome else { return XCTFail() }
+        XCTAssertEqual(ten.transfer, 10e-6, accuracy: 1e-12)
+        XCTAssertEqual(ten.first, 100e-6, accuracy: 1e-12)
+        s.factorText = "1"; XCTAssertEqual(s.outcome, .weakFactor)
+        s.factorText = "2"; s.tubesText = "2.5"; XCTAssertEqual(s.outcome, .tubeCount)
+        s.tubesText = "0"; XCTAssertEqual(s.outcome, .incomplete)
     }
 }
